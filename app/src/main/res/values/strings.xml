@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="key_remap_desc">RIEDTV remote buttons: lets the Netflix, Prime Video, YouTube, Xiaomi TV and voice buttons open the apps you choose, and runs the sleep timer.</string>
+    <string name="key_remap_label">RIEDTV remote buttons</string>
+</resources>

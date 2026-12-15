@@ -1,0 +1,18 @@
+{"result":[
+ {"_id":"tt2788316","name":"Shōgun","type":"series","poster":"https://images.metahub.space/poster/medium/tt2788316/img","removed":false,"temp":false,"_mtime":"2026-11-19T20:00:00.000Z",
+  "state":{"lastWatched":"2026-11-19T21:10:00.000Z","timeOffset":1680000,"duration":3480000,"video_id":"tt2788316:1:6","season":1,"episode":6,"timeWatched":1680000}},
+ {"_id":"tt15239678","name":"Dune: Part Two","type":"movie","poster":"https://images.metahub.space/poster/medium/tt15239678/img","removed":false,"temp":false,"_mtime":"2026-11-18T20:00:00.000Z",
+  "state":{"lastWatched":"2026-11-18T22:00:00.000Z","timeOffset":5040000,"duration":9360000,"video_id":"tt15239678","season":0,"episode":0}},
+ {"_id":"tt4574334","name":"Stranger Things","type":"series","poster":null,"removed":false,"temp":false,"_mtime":"2026-11-17T20:00:00.000Z",
+  "state":{"lastWatched":"2026-11-20T08:00:00.000Z","timeOffset":600000,"duration":3060000,"video_id":"tt4574334:4:3","season":4,"episode":3}},
+ {"_id":"tt0111161","name":"Finished Movie","type":"movie","removed":false,"temp":false,"_mtime":"2026-11-16T20:00:00.000Z",
+  "state":{"lastWatched":"2026-11-20T09:00:00.000Z","timeOffset":8000000,"duration":8200000,"video_id":"tt0111161"}},
+ {"_id":"tt0000001","name":"Removed Show","type":"series","removed":true,"temp":false,"_mtime":"2026-11-16T20:00:00.000Z",
+  "state":{"lastWatched":"2026-11-20T10:00:00.000Z","timeOffset":100000,"duration":3000000,"video_id":"tt0000001:1:1","season":1,"episode":1}},
+ {"_id":"tt0000002","name":"Temp Item","type":"movie","removed":false,"temp":true,"_mtime":"2026-11-16T20:00:00.000Z",
+  "state":{"lastWatched":"2026-11-20T10:00:00.000Z","timeOffset":0,"duration":3000000,"video_id":"tt0000002"}},
+ {"_id":"tt0000003","name":"Never Started","type":"movie","removed":false,"temp":false,"_mtime":"2026-11-16T20:00:00.000Z",
+  "state":{"lastWatched":"2026-11-20T10:00:00.000Z","timeOffset":0,"duration":3000000,"video_id":"tt0000003"}},
+ {"_id":"tt0000004","name":"Old A","type":"movie","removed":false,"temp":false,"_mtime":"2026-01-01T00:00:00.000Z","state":{"lastWatched":"2026-01-01T00:00:00.000Z","timeOffset":60000,"duration":6000000,"video_id":"tt0000004"}},
+ {"_id":"tt0000005","name":"Old B","type":"movie","removed":false,"temp":false,"_mtime":"2026-01-01T00:00:00.000Z","state":{"lastWatched":"2025-12-01T00:00:00.000Z","timeOffset":60000,"duration":6000000,"video_id":"tt0000005"}}
+]}

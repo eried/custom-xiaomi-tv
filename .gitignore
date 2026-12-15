@@ -1,0 +1,11 @@
+backup/
+.superpowers/
+local.properties
+.gradle/
+build/
+*.iml
+.idea/
+
+# Private keys (OMDb, TMDB) — never committed
+secrets.properties
+.playwright-mcp/
