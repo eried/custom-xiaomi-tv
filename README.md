@@ -14,7 +14,7 @@ Home screen for the [**Xiaomi TV Box S (3rd gen)**](https://s.click.aliexpress.c
   - **Running apps**: see what is open
 - **Right panel**: quick settings. You can set the network, background, etc
 
-  ![Settings panel](docs/screenshots/settings-panel.jpg)
+  ![Settings panel](https://github.com/user-attachments/assets/b61798c6-c8ae-484a-a7f2-467a9bb49b99)
 
 - **Movie Roulette**: picks a film for tonight. Uses free OMDb and TMDB keys (see [Install](docs/INSTALL.md)).
 
