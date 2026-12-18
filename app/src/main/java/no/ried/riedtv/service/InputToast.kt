@@ -38,7 +38,7 @@ object InputToast {
             WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,
             PixelFormat.TRANSLUCENT,
-        ).apply { gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL; y = dp(36f) }
+        ).apply { gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL; y = dp(36f); windowAnimations = android.R.style.Animation_Toast }
         if (runCatching { wm.addView(view, lp) }.isFailure) return
         current = view
         main.postDelayed({ if (current === view) { runCatching { wm.removeView(view) }; current = null } }, ms)

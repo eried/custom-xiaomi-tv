@@ -96,8 +96,8 @@ object InputPill {
                 duration = lineMs; interpolator = AccelerateDecelerateInterpolator(); start()
             }
         }
-        r.alpha = 1f
-        main.postDelayed({ r.animate().alpha(0f).setDuration(400).withEndAction { if (root === r) dismiss() }.start() }, hideAfter)
+        // Removing the window lets the system fade it out (toast animation), smoother than fading the view by hand
+        main.postDelayed({ if (root === r) dismiss() }, hideAfter)
     }
 
     private fun add(ctx: Context, dp: (Float) -> Int): FrameLayout? {
@@ -112,7 +112,7 @@ object InputPill {
             WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,
             PixelFormat.TRANSLUCENT,
-        ).apply { gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL; y = dp(36f) }
+        ).apply { gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL; y = dp(36f); windowAnimations = android.R.style.Animation_Toast }
         if (runCatching { w.addView(v, lp) }.isFailure) return null
         wm = w; root = v
         return v
