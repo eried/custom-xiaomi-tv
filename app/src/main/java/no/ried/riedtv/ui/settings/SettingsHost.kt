@@ -39,6 +39,7 @@ fun SettingsHost(stremioExpired: Boolean, initialLearn: String? = null, initialP
     val sleepAt by SleepTimer.endsAt.collectAsStateWithLifecycle()
     val soundsOn by app.prefs.sounds.collectAsStateWithLifecycle(true)
     val followWaker by app.prefs.followWaker.collectAsStateWithLifecycle(true)
+    val idleSleep by app.prefs.idleSleepMin.collectAsStateWithLifecycle(60)
     val omdbKey by app.prefs.omdbKey.collectAsStateWithLifecycle(null)
     val suggestOnHome by app.prefs.suggestOnHome.collectAsStateWithLifecycle(true)
     val tmdbKey by app.prefs.tmdbKey.collectAsStateWithLifecycle(null)
@@ -109,6 +110,7 @@ fun SettingsHost(stremioExpired: Boolean, initialLearn: String? = null, initialP
             SettingsTile("Remote buttons", if (KeyRemapService.isRunning) "Prime → ${label(keyMap[RemoteKey.PRIME]!!)}" else "Service off") { page = "remote" },
             SettingsTile("Screensaver", "Preview") { onScreensaver() },
             SettingsTile("Sleep timer", sleepAt?.let { "Sleeping at " + java.text.SimpleDateFormat("HH:mm").format(java.util.Date(it)) } ?: "Off") { page = "sleep" },
+            SettingsTile("Sleep when idle", if (idleSleep == 0) "Never" else "After " + idleLabel(idleSleep) + " without a button") { page = "idle" },
             SettingsTile("Sounds", if (soundsOn) "Soft blips on" else "Off") { scope.launch { app.prefs.setSounds(!soundsOn) } },
             SettingsTile("Suggestions on home", if (suggestOnHome) "Machine picks ⇄ Up next" else "Off") { scope.launch { app.prefs.setSuggestOnHome(!suggestOnHome) } },
             section("Accounts"),
@@ -133,6 +135,9 @@ fun SettingsHost(stremioExpired: Boolean, initialLearn: String? = null, initialP
         page == "sleep" -> SettingsPanel(slideIn = !opened, title = "Sleep timer", listOf(0, 30, 60, 90, 120).map { m ->
             SettingsTile(if (m == 0) "Off" else "$m minutes", "") { SleepTimer.set(ctx, m); page = "main" }
         })
+        page == "idle" -> SettingsPanel(slideIn = !opened, title = "Sleep when idle", listOf(30, 60, 120, 240, 0).map { m ->
+            SettingsTile(if (m == 0) "Never" else idleLabel(m), if (m == idleSleep) "current" else "") { scope.launch { app.prefs.setIdleSleepMin(m) }; page = "main" }
+        })
         page == "remote" -> SettingsPanel(slideIn = !opened, title = "Remote buttons", RemoteKey.entries.map { k ->
             val known = !codes[k].isNullOrEmpty()
             SettingsTile(k.title, if (known) "→ " + label(keyMap[k] ?: KeyTarget.Default) else "Press OK, then the button") {
@@ -143,6 +148,8 @@ fun SettingsHost(stremioExpired: Boolean, initialLearn: String? = null, initialP
     }
 }
 }
+
+private fun idleLabel(m: Int) = if (m % 60 == 0) (m / 60).let { h -> if (h == 1) "1 hour" else "$h hours" } else "$m min"
 
 private fun toggle(set: Set<BgSource>, s: BgSource): Set<BgSource> {
     val n = if (s in set) set - s else set + s

@@ -41,6 +41,7 @@ class Prefs(private val context: Context) {
         val LIBRARY = stringPreferencesKey("stremio_library_cache")
         val SOUNDS =androidx.datastore.preferences.core.booleanPreferencesKey("ui_sounds")
         val FOLLOW_WAKER = androidx.datastore.preferences.core.booleanPreferencesKey("follow_waker_input")
+        val IDLE_SLEEP = intPreferencesKey("idle_sleep_min")
     }
 
     private val data: Flow<Preferences> get() = context.store.data.catch { emit(androidx.datastore.preferences.core.emptyPreferences()) }
@@ -88,6 +89,10 @@ class Prefs(private val context: Context) {
     /** When another HDMI device (e.g. an Xbox) turns the TV on and the box wakes with it, hand the screen back to that device. */
     val followWaker: Flow<Boolean> = data.map { it[K.FOLLOW_WAKER] ?: true }
     suspend fun setFollowWaker(on: Boolean) = context.store.edit { it[K.FOLLOW_WAKER] = on }
+
+    /** Minutes without a remote button press before the box sleeps (0 = never). Replaces the box's own inactivity sleep. */
+    val idleSleepMin: Flow<Int> = data.map { it[K.IDLE_SLEEP] ?: 60 }
+    suspend fun setIdleSleepMin(m: Int) = context.store.edit { it[K.IDLE_SLEEP] = m }
 
     val searchHistory: Flow<List<String>> = data.map { no.ried.riedtv.data.search.decodeHistory(it[K.SEARCH_HISTORY]) }
     suspend fun addSearch(q: String) = context.store.edit {

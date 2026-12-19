@@ -37,6 +37,8 @@ object InputPill {
     fun switching(ctx: Context, name: String) = show(ctx, Icon.SPIN, TEAL, "Switching to $name", hideAfter = 10_000)
     fun retrying(ctx: Context) = show(ctx, Icon.SPIN, AMBER, "No answer · retrying", hideAfter = 10_000)
     fun failed(ctx: Context, name: String) = show(ctx, Icon.WARN, AMBER, "Couldn't switch to $name", hideAfter = 3_000)
+    /** Plain words, no icon (e.g. "Sleeping in 5 mins"); call again to change them. */
+    fun note(ctx: Context, text: String) = show(ctx, Icon.NONE, TEAL, text, hideAfter = 60_000)
 
     /** The switch worked (or was called off): the window goes, and the system fades it out. */
     fun done() = dismiss()
@@ -48,7 +50,7 @@ object InputPill {
         root = null; icon = null; label = null
     }
 
-    private enum class Icon { SPIN, WARN }
+    private enum class Icon { SPIN, WARN, NONE }
 
     private fun show(ctx: Context, kind: Icon, color: Int, text: String, hideAfter: Long) {
         main.removeCallbacksAndMessages(null)
@@ -56,15 +58,15 @@ object InputPill {
         val r = root ?: add(ctx, ::dp) ?: return
         // Keep the spinner turning across text changes; only swap the icon when its kind changes
         val old = icon
-        val same = (kind == Icon.SPIN && old is Spinner) || (kind == Icon.WARN && old is Warn)
+        val same = (kind == Icon.SPIN && old is Spinner) || (kind == Icon.WARN && old is Warn) || (kind == Icon.NONE && old == null)
         if (same) {
             (old as? Spinner)?.setColor(color)
         } else {
             (old as? Spinner)?.stop()
             old?.let { r.removeView(it) }
-            val v = if (kind == Icon.SPIN) Spinner(ctx, color).also { it.start() } else Warn(ctx)
-            r.addView(v, 0, LinearLayout.LayoutParams(dp(20f), dp(20f)).apply { marginEnd = dp(12f) })
-            icon = v
+            icon = null
+            val v = when (kind) { Icon.SPIN -> Spinner(ctx, color).also { it.start() }; Icon.WARN -> Warn(ctx); Icon.NONE -> null }
+            if (v != null) { r.addView(v, 0, LinearLayout.LayoutParams(dp(20f), dp(20f)).apply { marginEnd = dp(12f) }); icon = v }
         }
         label?.text = text
         main.postDelayed({ if (root === r) dismiss() }, hideAfter)

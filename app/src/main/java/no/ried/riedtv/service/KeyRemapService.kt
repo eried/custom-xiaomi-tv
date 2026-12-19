@@ -49,6 +49,9 @@ class KeyRemapService : AccessibilityService() {
             if (auroraGate.next(ui) && ui is no.ried.riedtv.data.aurora.AuroraUi.Active) AuroraBanner.show(this, ui)
         }.launchIn(scope)
         prefs.followWaker.onEach { followWaker = it }.launchIn(scope)
+        // RIEDTV does the idle sleep (with its own message at the top), so the box's own one is switched off.
+        prefs.idleSleepMin.onEach { idleLimitMs = it * 60_000L; shell.run("settings put secure sleep_timeout -1") }.launchIn(scope)
+        scope.launch { while (true) { kotlinx.coroutines.delay(15_000); idleTick() } }
         registerReceiver(wakeReceiver, android.content.IntentFilter(Intent.ACTION_SCREEN_ON))
         // Debug builds: `adb shell settings put global riedtv_test_aurora 1`, then restart the service, shows the banner.
         if (no.ried.riedtv.BuildConfig.DEBUG && android.provider.Settings.Global.getString(contentResolver, "riedtv_test_aurora") == "1")
@@ -58,7 +61,25 @@ class KeyRemapService : AccessibilityService() {
     @Volatile private var followWaker = true
     private var wakeWatch: kotlinx.coroutines.Job? = null
     private val wakeReceiver = object : android.content.BroadcastReceiver() {
-        override fun onReceive(c: android.content.Context, i: Intent) { if (followWaker) watchWake(System.currentTimeMillis()) }
+        override fun onReceive(c: android.content.Context, i: Intent) {
+            lastKeyMs = System.currentTimeMillis()
+            if (followWaker) watchWake(lastKeyMs)
+        }
+    }
+
+    @Volatile private var lastKeyMs = System.currentTimeMillis()
+    @Volatile private var idleLimitMs = 0L
+    private var idleNote = false
+
+    /** Sleep when idle: "Sleeping in N mins" for the last minutes, then sleep. Any button press starts the count again. */
+    private fun idleTick() {
+        val now = System.currentTimeMillis()
+        if (getSystemService(android.os.PowerManager::class.java)?.isInteractive != true) { lastKeyMs = now; return }
+        when (val s = IdleSleep.check(lastKeyMs, now, idleLimitMs)) {
+            is IdleSleep.Warn -> { idleNote = true; InputPill.note(this, IdleSleep.text(s.minutes)) }
+            IdleSleep.Sleep -> { if (idleNote) InputPill.dismiss(); idleNote = false; lastKeyMs = now; sleepNow() }
+            IdleSleep.Quiet -> if (idleNote) { idleNote = false; InputPill.dismiss() }
+        }
     }
 
     /**
@@ -81,7 +102,11 @@ class KeyRemapService : AccessibilityService() {
     }
 
     override fun onKeyEvent(event: KeyEvent): Boolean {
-        if (event.action == KeyEvent.ACTION_DOWN) wakeWatch?.cancel()
+        if (event.action == KeyEvent.ACTION_DOWN) {
+            wakeWatch?.cancel()
+            lastKeyMs = System.currentTimeMillis()
+            if (idleNote) { idleNote = false; InputPill.dismiss() }
+        }
         if (BuildConfig.DEBUG && event.action == KeyEvent.ACTION_DOWN) Log.i(TAG, "key ${event.keyCode} ${KeyEvent.keyCodeToString(event.keyCode)}")
         // Home: short press → home (via the accessibility home action, on release like the system);
         // hold ≥ 0.7 s → the Settings pane appears while still holding — floating over the current app,
