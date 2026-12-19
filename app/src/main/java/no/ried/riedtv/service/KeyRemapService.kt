@@ -159,9 +159,9 @@ class KeyRemapService : AccessibilityService() {
     private var pickWait: kotlinx.coroutines.Job? = null
 
     /**
-     * TV input, like Alt-Tab: the first press shows the inputs with the next one picked (judged by where the TV was
-     * at [pressedMs], since Xiaomi's system already brings the TV back to the box on any key); each press while the
-     * pill shows picks the next; landing on the input showing calls it off. 1 s without a press sends the switch.
+     * TV input, like Alt-Tab: the first press shows "Switching to" the next input (judged by where the TV was
+     * at [pressedMs], since Xiaomi's system already brings the TV back to the box on any key); each press within 1 s
+     * names the next one instead; landing on the input showing calls it off. 1 s without a press sends the switch.
      * A press while a switch is on its way starts over from where the TV is.
      */
     private fun switchInput(pressedMs: Long) {
@@ -182,7 +182,7 @@ class KeyRemapService : AccessibilityService() {
             val first = no.ried.riedtv.data.hdmi.InputPicker.first(state, inputs)
             when {
                 first == null -> InputToast.show(this@KeyRemapService, "No other HDMI device answers")
-                first.pick == first.current -> InputPill.done(this@KeyRemapService, first.target.name) // the press already came back
+                first.pick == first.current -> InputPill.done() // the press already came back
                 else -> choose(first)
             }
         }
@@ -190,7 +190,7 @@ class KeyRemapService : AccessibilityService() {
 
     private fun choose(p: no.ried.riedtv.data.hdmi.InputPick) {
         pick = p
-        InputPill.choosing(this, p.inputs.map { it.name }, p.current, p.pick, PICK_MS)
+        InputPill.switching(this, p.target.name)
         pickWait = scope.launch {
             kotlinx.coroutines.delay(PICK_MS)
             pick = null
@@ -198,18 +198,18 @@ class KeyRemapService : AccessibilityService() {
         }
     }
 
-    /** Switches the TV to [name] with the pill: sending, one retry if the TV didn't move, then done or gave up. */
+    /** Switches the TV to [name] with the pill: "Switching to", one retry if the TV didn't move, then it fades or says it couldn't. */
     fun sendInput(name: String, command: String) {
         switching?.cancel(); pickWait?.cancel(); pick = null
         switching = scope.launch { send(name, command) }
     }
 
     private suspend fun send(name: String, command: String) {
-        InputPill.sending(this, name)
+        InputPill.switching(this, name)
         val ok = no.ried.riedtv.data.hdmi.InputSwitch.switchAndConfirm(
             shell::run, command, now = { no.ried.riedtv.data.hdmi.InputSwitch.pressTime(System.currentTimeMillis()) },
-            wait = { kotlinx.coroutines.delay(1_500) }, onRetry = { InputPill.retry(this, name) })
-        if (ok) InputPill.done(this, name) else InputPill.failed(this, name)
+            wait = { kotlinx.coroutines.delay(1_500) }, onRetry = { InputPill.retrying(this) })
+        if (ok) InputPill.done() else InputPill.failed(this, name)
     }
 
     fun sleepNow() = performGlobalAction(GLOBAL_ACTION_LOCK_SCREEN)
