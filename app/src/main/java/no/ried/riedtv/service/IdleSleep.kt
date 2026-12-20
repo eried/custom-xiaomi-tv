@@ -13,6 +13,9 @@ object IdleSleep {
     data class Warn(val minutes: Int) : State
     data object Sleep : State
 
+    /** Something playing counts as use, so a long film isn't cut off; the count runs from when it stops. */
+    fun lastActive(lastMs: Long, nowMs: Long, playing: Boolean) = if (playing) nowMs else lastMs
+
     fun check(lastKeyMs: Long, nowMs: Long, limitMs: Long): State {
         if (limitMs <= 0) return Quiet
         val left = limitMs - (nowMs - lastKeyMs)

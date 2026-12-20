@@ -30,6 +30,17 @@ class IdleSleepTest {
         assertEquals(IdleSleep.Quiet, IdleSleep.check(lastKeyMs = 58 * min, nowMs = 59 * min, limitMs = hour))
     }
 
+    @Test fun a_film_longer_than_the_limit_never_sleeps() {
+        val last = IdleSleep.lastActive(lastMs = 0, nowMs = 2 * hour, playing = true)
+        assertEquals(IdleSleep.Quiet, IdleSleep.check(last, 2 * hour, hour))
+    }
+
+    @Test fun the_count_runs_from_when_playing_stopped() {
+        val stopped = IdleSleep.lastActive(lastMs = 0, nowMs = 2 * hour, playing = true)
+        val later = 2 * hour + 56 * min
+        assertEquals(IdleSleep.Warn(4), IdleSleep.check(IdleSleep.lastActive(stopped, later, playing = false), later, hour))
+    }
+
     @Test fun natural_wording() {
         assertEquals("Sleeping in 5 mins", IdleSleep.text(5))
         assertEquals("Sleeping in 1 min", IdleSleep.text(1))

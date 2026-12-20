@@ -71,10 +71,12 @@ class KeyRemapService : AccessibilityService() {
     @Volatile private var idleLimitMs = 0L
     private var idleNote = false
 
-    /** Sleep when idle: "Sleeping in N mins" for the last minutes, then sleep. Any button press starts the count again. */
+    /** Sleep when idle: "Sleeping in N mins" for the last minutes, then sleep. Any button press, or something playing, starts the count again. */
     private fun idleTick() {
         val now = System.currentTimeMillis()
         if (getSystemService(android.os.PowerManager::class.java)?.isInteractive != true) { lastKeyMs = now; return }
+        val playing = getSystemService(android.media.AudioManager::class.java)?.isMusicActive == true
+        lastKeyMs = IdleSleep.lastActive(lastKeyMs, now, playing)
         when (val s = IdleSleep.check(lastKeyMs, now, idleLimitMs)) {
             is IdleSleep.Warn -> { idleNote = true; InputPill.note(this, IdleSleep.text(s.minutes)) }
             IdleSleep.Sleep -> { if (idleNote) InputPill.dismiss(); idleNote = false; lastKeyMs = now; sleepNow() }
