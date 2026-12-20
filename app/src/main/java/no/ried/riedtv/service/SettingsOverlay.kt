@@ -27,7 +27,8 @@ import no.ried.riedtv.ui.settings.SettingsHost
 import no.ried.riedtv.ui.theme.RiedTheme
 
 /**
- * The same Settings pane as on the home screen, shown on top of any app (hold Home inside Netflix…).
+ * The same Settings pane as on the home screen, shown on top of any app (hold Home inside Netflix…), or its twin on
+ * the left (hold Back): TV inputs and running apps.
  * Hosted in a TYPE_ACCESSIBILITY_OVERLAY window owned by the remote-button service — no overlay permission needed.
  */
 class SettingsOverlay(private val context: Context) : LifecycleOwner, ViewModelStoreOwner, SavedStateRegistryOwner, OnBackPressedDispatcherOwner {
@@ -46,13 +47,17 @@ class SettingsOverlay(private val context: Context) : LifecycleOwner, ViewModelS
 
     init { savedState.performRestore(null) }
 
-    fun show() {
-        if (root != null) return
+    private var showsLeft = false
+
+    fun show(left: Boolean = false) {
+        if (root != null) { if (showsLeft == left) return; dismiss() }
+        showsLeft = left
         val compose = ComposeView(context).apply {
             setContent {
                 CompositionLocalProvider(LocalOnBackPressedDispatcherOwner provides this@SettingsOverlay) {
                     RiedTheme {
-                        SettingsHost(
+                        if (left) no.ried.riedtv.ui.home.QuickPanel(onClose = { dismiss() }, onSwitched = { dismiss() })
+                        else SettingsHost(
                             stremioExpired = false,
                             onClose = { dismiss() },
                             onStremio = { openHome() },

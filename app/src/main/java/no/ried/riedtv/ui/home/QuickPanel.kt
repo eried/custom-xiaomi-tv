@@ -65,12 +65,12 @@ private data class Running(val app: AppEntry, val mb: Long)
 private const val GRAPH_POINTS = 60
 
 /**
- * Left at the left edge of home: the settings pane's twin, sliding in from the left. TV inputs (every HDMI device that
+ * Left at the left edge of home, or Back held in any app: the settings pane's twin, sliding in from the left. TV inputs (every HDMI device that
  * answers right now), a live CPU / memory graph, and the running apps as a switcher: Up/Down walk the app names (OK
  * opens one), Right reaches Close (really stops it) and Info. Needs RIEDTV's debug connection to the box (AdbShell).
  */
 @Composable
-fun QuickPanel(onClose: () -> Unit) {
+fun QuickPanel(onClose: () -> Unit, onSwitched: () -> Unit = {}) {
     val app = androidx.compose.ui.platform.LocalContext.current.applicationContext as no.ried.riedtv.RiedApp
     val scope = rememberCoroutineScope()
     val focus = LocalFocusManager.current
@@ -133,12 +133,14 @@ fun QuickPanel(onClose: () -> Unit) {
                 val detail = listOfNotNull(input.port?.let { "HDMI $it" }, "showing now".takeIf { input.showing }).joinToString(" · ")
                 // The same note over the screen as the remote's TV-input button, shown before the switch.
                 PanelTile(SettingsTile(input.name, detail, wide = true) {
-                    scope.launch {
+                    // The panel is on the box's own picture: picking the box is already done.
+                    if (i == 0 && input.showing) onClose() else scope.launch {
                         // The remote button's pill (sending, one retry, done); without the service, just the switch.
                         val svc = no.ried.riedtv.service.KeyRemapService.instance
                         if (svc != null) svc.sendInput(input.name, input.command)
                         else InputSwitch.switchAndConfirm(app.shell::run, input.command,
                             now = { InputSwitch.pressTime(System.currentTimeMillis()) }, wait = { delay(1_500) })
+                        onSwitched()
                     }
                 },
                     Modifier.fillMaxWidth().height(96.dp).then(if (i == 0) Modifier.focusRequester(first) else Modifier))

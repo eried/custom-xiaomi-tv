@@ -123,6 +123,8 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     /** The remote's Apps button (ACTION_ALL_APPS) opens the all-apps grid. */
     val allAppsRequest = MutableStateFlow(0)
     val settingsRequest = MutableStateFlow(0)
+    /** Back held on the home screen: the left panel. */
+    val quickRequest = MutableStateFlow(0)
 
     /** Easter egg refresh: aurora status, Stremio, apps and a fresh shuffle of the photos. */
     fun refreshEverything() { auroraTick.value++; photosTick.value++; refreshStremio(); refreshApps() }

@@ -81,6 +81,8 @@ fun HomeScreen(vm: HomeViewModel) {
     LaunchedEffect(searchRequests) { if (searchRequests > 0) overlay = Overlay.Search }
     val settingsReq by vm.settingsRequest.collectAsStateWithLifecycle()
     LaunchedEffect(settingsReq) { if (settingsReq > 0) overlay = Overlay.Settings }
+    val quickReq by vm.quickRequest.collectAsStateWithLifecycle()
+    LaunchedEffect(quickReq) { if (quickReq > 0) overlay = Overlay.Quick }
     val machineReq by vm.machineRequest.collectAsStateWithLifecycle()
     LaunchedEffect(machineReq) { if (machineReq > 0) overlay = Overlay.Machine() }
     val homeReq by vm.homeRequest.collectAsStateWithLifecycle()

@@ -42,6 +42,7 @@ class Prefs(private val context: Context) {
         val SOUNDS =androidx.datastore.preferences.core.booleanPreferencesKey("ui_sounds")
         val FOLLOW_WAKER = androidx.datastore.preferences.core.booleanPreferencesKey("follow_waker_input")
         val IDLE_SLEEP = intPreferencesKey("idle_sleep_min")
+        val HOLD_BACK = androidx.datastore.preferences.core.booleanPreferencesKey("hold_back_panel")
     }
 
     private val data: Flow<Preferences> get() = context.store.data.catch { emit(androidx.datastore.preferences.core.emptyPreferences()) }
@@ -93,6 +94,10 @@ class Prefs(private val context: Context) {
     /** Minutes without a remote button press before the box sleeps (0 = never). Replaces the box's own inactivity sleep. */
     val idleSleepMin: Flow<Int> = data.map { it[K.IDLE_SLEEP] ?: 60 }
     suspend fun setIdleSleepMin(m: Int) = context.store.edit { it[K.IDLE_SLEEP] = m }
+
+    /** Holding Back opens the left panel over any app; off leaves Back to the apps. */
+    val holdBack: Flow<Boolean> = data.map { it[K.HOLD_BACK] ?: true }
+    suspend fun setHoldBack(on: Boolean) = context.store.edit { it[K.HOLD_BACK] = on }
 
     val searchHistory: Flow<List<String>> = data.map { no.ried.riedtv.data.search.decodeHistory(it[K.SEARCH_HISTORY]) }
     suspend fun addSearch(q: String) = context.store.edit {

@@ -72,6 +72,15 @@ $extra
         assertEquals(SwitchStep("cmd hdmi_control deviceselect 8", "XBOX"), InputSwitch.next(s))
     }
 
+    // Real: the TV answering from its spare address, with no HDMI port of its own.
+    @Test fun aDeviceWithoutAnHdmiPortIsNotAnInput() {
+        val ghost = "    CEC: logical_address: 0x0E device_type: 2 cec_version: 5 vendor_id: 16777215 display_name: Secondary_TV power_status: -1 physical_address: 0xFFFF port_id: -1"
+        assertEquals(listOf("XBOX"), InputSwitch.parse(dump(true, ghost)).others.map { it.name })
+    }
+
+    @Test fun switchingToTheBoxWhileItShowsHasAlreadyLanded() =
+        assertEquals(true, InputSwitch.landed(dump(true, history), "cmd hdmi_control onetouchplay", since = "2026-12-10 22:00:00"))
+
     @Test fun theInputListIsTheBoxThenEveryOtherDeviceInPortOrder() {
         val ps = "    CEC: logical_address: 0x09 device_type: 4 cec_version: 5 vendor_id: 1 display_name: PlayStation 5 power_status: 0 physical_address: 0x2000 port_id: -1"
         val d = dump(true, ps)

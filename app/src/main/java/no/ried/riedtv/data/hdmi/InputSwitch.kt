@@ -51,9 +51,10 @@ object InputSwitch {
             val (logical, type, name, port) = m.destructured
             Triple(logical.toInt(16), type.toInt(), CecSource(logical.toInt(16), name.trim(), port.toInt(16)))
         }.toList()
-        // Not the TV (type 0) and not this box; each device once, in HDMI port order.
+        // Not the TV (type 0) and not this box; each device once, in HDMI port order. Without a port (0xFFFF, e.g. the
+        // "Secondary_TV" a TV can show up as) there is nothing to switch to.
         val ownLogical = all.firstOrNull { it.second == self }?.first
-        val others = all.filter { it.second != 0 && it.first != ownLogical }.map { it.third }.distinctBy { it.logical }.sortedBy { it.port }
+        val others = all.filter { it.second != 0 && it.first != ownLogical && it.third.port in 1 until NO_PORT }.map { it.third }.distinctBy { it.logical }.sortedBy { it.port }
         return CecState(self, onBox, others, from, cameBack = pressed && !onBox)
     }
 
@@ -85,12 +86,13 @@ object InputSwitch {
     }
 
     /**
-     * Did [command] (sent at [since], box clock) move the TV? Back to the box: the box has the screen again.
+     * Did [command] (sent at [since], box clock) move the TV? Back to the box: the box has the screen (also when it
+     * already had it: Android then ignores the command and writes no new record).
      * To a device: that device's HDMI address has the screen.
      */
     fun landed(dump: String, command: String, since: String): Boolean {
         val after = record.findAll(dump).map { it.destructured.toList() }.filter { it[0] >= since }.toList()
-        if (command.endsWith("onetouchplay")) return after.any { it[2] == "true" }
+        if (command.endsWith("onetouchplay")) return parse(dump).onBox
         val logical = command.substringAfterLast(' ').toIntOrNull() ?: return true
         val port = device.findAll(dump).firstOrNull { it.groupValues[1].toInt(16) == logical }?.groupValues?.get(4)?.toIntOrNull(16)
         return after.any { r ->
@@ -125,6 +127,7 @@ object InputSwitch {
     }
 
     const val TRIES = 2 // one retry
+    private const val NO_PORT = 0xFFFF
     const val WAKE_BEFORE_S = 30L
     const val WAKE_AFTER_S = 15L
 

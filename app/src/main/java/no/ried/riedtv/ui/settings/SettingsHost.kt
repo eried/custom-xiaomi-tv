@@ -40,6 +40,7 @@ fun SettingsHost(stremioExpired: Boolean, initialLearn: String? = null, initialP
     val soundsOn by app.prefs.sounds.collectAsStateWithLifecycle(true)
     val followWaker by app.prefs.followWaker.collectAsStateWithLifecycle(true)
     val idleSleep by app.prefs.idleSleepMin.collectAsStateWithLifecycle(60)
+    val holdBack by app.prefs.holdBack.collectAsStateWithLifecycle(true)
     val omdbKey by app.prefs.omdbKey.collectAsStateWithLifecycle(null)
     val suggestOnHome by app.prefs.suggestOnHome.collectAsStateWithLifecycle(true)
     val tmdbKey by app.prefs.tmdbKey.collectAsStateWithLifecycle(null)
@@ -143,7 +144,8 @@ fun SettingsHost(stremioExpired: Boolean, initialLearn: String? = null, initialP
             SettingsTile(k.title, if (known) "→ " + label(keyMap[k] ?: KeyTarget.Default) else "Press OK, then the button") {
                 if (known) pickingFor = k else learning = k
             }
-        } + SettingsTile("Re-learn a button", "Pick, then press it") { page = "relearn" })
+        } + SettingsTile("Hold Back", if (holdBack) "→ Left panel" else "Off") { scope.launch { app.prefs.setHoldBack(!holdBack) } }
+            + SettingsTile("Re-learn a button", "Pick, then press it") { page = "relearn" })
         page == "relearn" -> SettingsPanel(slideIn = !opened, title = "Re-learn", RemoteKey.entries.map { k -> SettingsTile(k.title, "") { learning = k; page = "remote" } })
     }
 }

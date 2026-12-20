@@ -26,8 +26,13 @@ import no.ried.riedtv.data.keys.RemoteKey
 class KeyRemapService : AccessibilityService() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     @Volatile private var map: Map<RemoteKey, KeyTarget> = KeyMap.defaults
-    private var homeHold: kotlinx.coroutines.Job? = null
-    private var homeLong = false
+    private val home = HoldButton(scope, LONG_PRESS_MS,
+        onTap = { overlay.dismiss(); performGlobalAction(GLOBAL_ACTION_HOME) },
+        onHold = { if (MainActivity.inFront) openInHome(MainActivity.EXTRA_SETTINGS) else overlay.show() })
+    private val back = HoldButton(scope, LONG_PRESS_MS,
+        onTap = { performGlobalAction(GLOBAL_ACTION_BACK) },
+        onHold = { if (MainActivity.inFront) openInHome(MainActivity.EXTRA_QUICK) else overlay.show(left = true) })
+    @Volatile private var holdBack = true
     private val overlay by lazy { SettingsOverlay(this) }
     private val dictation by lazy { Dictation(this, (application as RiedApp).voice, scope) }
     @Volatile private var codes: Map<RemoteKey, Set<Int>> = KeyMap.decodeCodes(null)
@@ -49,6 +54,7 @@ class KeyRemapService : AccessibilityService() {
             if (auroraGate.next(ui) && ui is no.ried.riedtv.data.aurora.AuroraUi.Active) AuroraBanner.show(this, ui)
         }.launchIn(scope)
         prefs.followWaker.onEach { followWaker = it }.launchIn(scope)
+        prefs.holdBack.onEach { holdBack = it }.launchIn(scope)
         // RIEDTV does the idle sleep (with its own message at the top), so the box's own one is switched off.
         prefs.idleSleepMin.onEach { idleLimitMs = it * 60_000L; shell.run("settings put secure sleep_timeout -1") }.launchIn(scope)
         scope.launch { while (true) { kotlinx.coroutines.delay(15_000); idleTick() } }
@@ -103,6 +109,10 @@ class KeyRemapService : AccessibilityService() {
         }
     }
 
+    /** Opens one of the home screen's own panes, when it is already in front. */
+    private fun openInHome(extra: String) = startActivity(Intent(this, MainActivity::class.java)
+        .putExtra(extra, true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT))
+
     override fun onKeyEvent(event: KeyEvent): Boolean {
         if (event.action == KeyEvent.ACTION_DOWN) {
             wakeWatch?.cancel()
@@ -114,21 +124,21 @@ class KeyRemapService : AccessibilityService() {
         // hold ≥ 0.7 s → the Settings pane appears while still holding — floating over the current app,
         // or the normal pane when RIEDTV's home screen is already in front.
         if (event.keyCode == KeyEvent.KEYCODE_HOME) {
-            if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
-                homeHold?.cancel()
-                homeLong = false
-                homeHold = scope.launch {
-                    kotlinx.coroutines.delay(LONG_PRESS_MS)
-                    homeLong = true
-                    if (MainActivity.inFront) startActivity(Intent(this@KeyRemapService, MainActivity::class.java)
-                        .putExtra(MainActivity.EXTRA_SETTINGS, true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT))
-                    else overlay.show()
-                }
-            } else if (event.action == KeyEvent.ACTION_UP) {
-                homeHold?.cancel()
-                if (!homeLong) { overlay.dismiss(); performGlobalAction(GLOBAL_ACTION_HOME) }
-            }
+            if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) home.down()
+            else if (event.action == KeyEvent.ACTION_UP) { if (event.isCanceled) home.cancel() else home.up() }
             return true
+        }
+        // Back: short press → back, on release; held → the left panel over any app. A pane already open, or a wait for
+        // a button to learn, gets Back as usual.
+        if (event.keyCode == KeyEvent.KEYCODE_BACK) {
+            if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+                if (holdBack && !overlay.isShowing && !learner.waiting()) back.down() else back.cancel()
+            }
+            if (back.pressed) {
+                if (event.action == KeyEvent.ACTION_UP) { if (event.isCanceled) back.cancel() else back.up() }
+                return true
+            }
+            return false
         }
         if (learner.waiting() && KeyMap.isLearnable(event.keyCode)) {
             if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) learner.offer(event.keyCode)
