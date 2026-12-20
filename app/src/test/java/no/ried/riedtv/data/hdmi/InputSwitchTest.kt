@@ -139,6 +139,14 @@ $extra
         assertEquals(null, InputSwitch.wakeReturn(dump(true, tvCameOn + remote), wokeByTv))
     }
 
+    // Real: woken over HDMI, the box presses its own Power key right after the screen comes on.
+    @Test fun thePowerKeyTheBoxPressesWhenWokenIsNotTheOwner() {
+        assertEquals(false, InputSwitch.ownerPressed(android.view.KeyEvent.KEYCODE_POWER))
+        assertEquals(false, InputSwitch.ownerPressed(android.view.KeyEvent.KEYCODE_WAKEUP))
+        assertEquals(true, InputSwitch.ownerPressed(android.view.KeyEvent.KEYCODE_DPAD_DOWN))
+        assertEquals(true, InputSwitch.ownerPressed(android.view.KeyEvent.KEYCODE_HOME))
+    }
+
     @Test fun withTwoOtherDevicesOnNoneIsGuessed() {
         val ps = "    CEC: logical_address: 0x09 device_type: 4 cec_version: 5 vendor_id: 1 display_name: PlayStation 5 power_status: 0 physical_address: 0x2000 port_id: -1"
         assertEquals(null, InputSwitch.wakeReturn(dump(true, ps + tvCameOn), wokeByTv))

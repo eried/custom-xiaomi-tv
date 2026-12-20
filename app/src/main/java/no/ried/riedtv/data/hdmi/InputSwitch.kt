@@ -94,6 +94,13 @@ object InputSwitch {
     }
 
     /**
+     * Does this key, pressed just after a wake, mean the owner wants the box? Not the power keys: the box presses Power
+     * itself when it is woken over HDMI. (Woken by its remote's Power, the box asks for the screen: see [wakeReturn].)
+     */
+    fun ownerPressed(keyCode: Int): Boolean =
+        keyCode != android.view.KeyEvent.KEYCODE_POWER && keyCode != android.view.KeyEvent.KEYCODE_WAKEUP
+
+    /**
      * Did [command] (sent at [since], box clock) move the TV? Back to the box: the box has the screen (also when it
      * already had it: Android then ignores the command and writes no new record).
      * To a device: that device's HDMI address has the screen.

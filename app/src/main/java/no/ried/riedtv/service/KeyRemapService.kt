@@ -53,7 +53,7 @@ class KeyRemapService : AccessibilityService() {
         (application as RiedApp).aurora.observe().onEach { ui ->
             if (auroraGate.next(ui) && ui is no.ried.riedtv.data.aurora.AuroraUi.Active) AuroraBanner.show(this, ui)
         }.launchIn(scope)
-        prefs.followWaker.onEach { followWaker = it }.launchIn(scope)
+        prefs.followWaker.onEach { followWaker = it; Log.i(TAG, "device that turns the TV on keeps the screen: $it") }.launchIn(scope)
         prefs.holdBack.onEach { holdBack = it }.launchIn(scope)
         // RIEDTV does the idle sleep (with its own message at the top), so the box's own one is switched off.
         prefs.idleSleepMin.onEach { idleLimitMs = it * 60_000L; shell.run("settings put secure sleep_timeout -1") }.launchIn(scope)
@@ -69,6 +69,7 @@ class KeyRemapService : AccessibilityService() {
     private val wakeReceiver = object : android.content.BroadcastReceiver() {
         override fun onReceive(c: android.content.Context, i: Intent) {
             lastKeyMs = System.currentTimeMillis()
+            Log.i(TAG, "wake: screen on, device that turns the TV on keeps the screen: $followWaker")
             if (followWaker) watchWake(lastKeyMs)
         }
     }
@@ -101,9 +102,11 @@ class KeyRemapService : AccessibilityService() {
             val hdmi = no.ried.riedtv.data.hdmi.InputSwitch
             repeat(8) {
                 kotlinx.coroutines.delay(1_500)
-                val dump = shell.run(hdmi.DUMP) ?: return@launch
-                val step = hdmi.wakeReturn(dump, hdmi.pressTime(wokeMs)) ?: return@repeat
-                Log.i(TAG, "woken by the TV: back to ${step.target}")
+                val dump = shell.run(hdmi.DUMP)
+                if (dump == null) { Log.w(TAG, "wake: the box's shell didn't answer"); return@repeat }
+                val step = hdmi.wakeReturn(dump, hdmi.pressTime(wokeMs))
+                Log.i(TAG, "wake: look ${it + 1}, back to ${step?.target}")
+                if (step == null) return@repeat
                 step.command?.let { send(step.target, it) }
                 return@launch
             }
@@ -116,7 +119,11 @@ class KeyRemapService : AccessibilityService() {
 
     override fun onKeyEvent(event: KeyEvent): Boolean {
         if (event.action == KeyEvent.ACTION_DOWN) {
-            wakeWatch?.cancel()
+            if (wakeWatch?.isActive == true) {
+                val owner = no.ried.riedtv.data.hdmi.InputSwitch.ownerPressed(event.keyCode)
+                Log.i(TAG, "wake: ${KeyEvent.keyCodeToString(event.keyCode)} ${if (owner) "pressed, staying on the box" else "ignored"}")
+                if (owner) wakeWatch?.cancel()
+            }
             lastKeyMs = System.currentTimeMillis()
             if (idleNote) { idleNote = false; InputPill.dismiss() }
         }
