@@ -23,6 +23,8 @@ object InputSwitch {
     const val DUMP = "dumpsys hdmi_control"
     private val device = Regex("""CEC: logical_address: 0x([0-9a-fA-F]+) device_type: (\d+) .*?display_name: (.*?) power_status: .*?physical_address: 0x([0-9a-fA-F]+)""")
 
+    private val poweredOn = Regex("""CEC: logical_address: 0x([0-9a-fA-F]+) device_type: .*? power_status: 0 physical_address""")
+
     private val record = Regex("""time=(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d) active source=\((?:0x[0-9a-fA-F]+|invalid), 0x([0-9a-fA-F]+)\) isActiveSource=(true|false) from=(\S+)""")
     private val clock get() = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.US)
 
@@ -70,7 +72,9 @@ object InputSwitch {
     /**
      * "Stay on the device that turned the TV on": the box just woke at [wokeAt] and took the screen, but another
      * device (e.g. an Xbox) asked for it within [WAKE_BEFORE_S] seconds before or [WAKE_AFTER_S] after that, so it was
-     * that device that turned the TV on (and the TV woke the box). Returns the switch back to it, else null.
+     * that device that turned the TV on (and the TV woke the box). A sleeping box can miss that request and only hear
+     * the TV come on at the box's input; then it is the one other device that is switched on. Not when the box itself
+     * asked for the screen (its remote woke it). Returns the switch back to the device, else null.
      */
     fun wakeReturn(dump: String, wokeAt: String): SwitchStep? {
         val woke = runCatching { clock.parse(wokeAt)!!.time }.getOrNull() ?: return null
@@ -79,9 +83,13 @@ object InputSwitch {
         if (last[2] != "true") return null // another device has the screen already
         val s = parse(dump)
         val (from, to) = pressTime(woke - WAKE_BEFORE_S * 1000) to pressTime(woke + WAKE_AFTER_S * 1000)
-        val asked = history.lastOrNull { it[2] == "false" && it[0] in from..to } ?: return null
-        val port = asked[1].toIntOrNull(16) ?: return null
-        val d = s.others.firstOrNull { it.port == port } ?: return null
+        val around = history.filter { it[0] in from..to }
+        val asked = around.lastOrNull { r -> r[2] == "false" && s.others.any { it.port == r[1].toIntOrNull(16) } }
+        val d = if (asked != null) s.others.first { it.port == asked[1].toIntOrNull(16) } else {
+            if (around.none { "handleRoutingChange" in it[3] } || around.any { it[3].startsWith("OneTouchPlayAction") }) return null
+            val on = poweredOn.findAll(dump).map { it.groupValues[1].toInt(16) }.toSet()
+            s.others.singleOrNull { it.logical in on } ?: return null
+        }
         return SwitchStep("cmd hdmi_control deviceselect ${d.logical}", d.name.ifBlank { "HDMI ${d.port shr 12}" })
     }
 

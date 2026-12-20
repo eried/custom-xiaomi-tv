@@ -103,6 +103,7 @@ class KeyRemapService : AccessibilityService() {
                 kotlinx.coroutines.delay(1_500)
                 val dump = shell.run(hdmi.DUMP) ?: return@launch
                 val step = hdmi.wakeReturn(dump, hdmi.pressTime(wokeMs)) ?: return@repeat
+                Log.i(TAG, "woken by the TV: back to ${step.target}")
                 step.command?.let { send(step.target, it) }
                 return@launch
             }

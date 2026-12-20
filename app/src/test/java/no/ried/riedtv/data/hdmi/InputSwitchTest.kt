@@ -115,6 +115,35 @@ $extra
         assertEquals(null, InputSwitch.wakeReturn(dump(true, alone), wokeAt = "2026-12-10 21:50:04"))
     }
 
+    // Real: the Xbox turned the TV on, but the sleeping box never heard it ask for the screen. All it got was the TV
+    // coming on at its last input, the box's (10:05:23); the Xbox was found, switched on, at 10:05:29.
+    private val tvCameOn = """
+      time=2026-12-20 02:49:19 active source=(invalid, invalid) isActiveSource=false from=HdmiCecLocalDevicePlayback#onStandby()
+      time=2026-12-20 10:05:23 active source=(invalid, 0x1000) isActiveSource=false from=HdmiCecLocalDevicePlayback#handleRoutingChangeAndInformation()
+      time=2026-12-20 10:05:23 active source=(0x04, 0x1000) isActiveSource=true from=HdmiCecLocalDevicePlayback#handleRoutingChangeAndInformation()
+      time=2026-12-20 10:05:25 active source=(0x04, 0x1000) isActiveSource=true from=ActiveSourceAction"""
+    private val wokeByTv = "2026-12-20 10:05:24"
+
+    @Test fun whenTheTvWokeTheBoxAndTheXboxIsOnTheScreenGoesToTheXbox() = assertEquals(
+        SwitchStep("cmd hdmi_control deviceselect 8", "XBOX"),
+        InputSwitch.wakeReturn(dump(true, tvCameOn), wokeByTv),
+    )
+
+    @Test fun whenTheTvWokeTheBoxAndTheXboxIsOffItStaysOnTheBox() =
+        assertEquals(null, InputSwitch.wakeReturn(dump(true, tvCameOn).replace("XBOX power_status: 0", "XBOX power_status: 1"), wokeByTv))
+
+    @Test fun whenTheRemoteWokeTheBoxItStaysOnTheBoxEvenWithTheXboxOn() {
+        val remote = """
+      time=2026-12-20 10:05:24 active source=(0x04, 0x1000) isActiveSource=true from=OneTouchPlayAction#broadcastActiveSource()"""
+        assertEquals(null, InputSwitch.wakeReturn(dump(true, remote), wokeByTv))
+        assertEquals(null, InputSwitch.wakeReturn(dump(true, tvCameOn + remote), wokeByTv))
+    }
+
+    @Test fun withTwoOtherDevicesOnNoneIsGuessed() {
+        val ps = "    CEC: logical_address: 0x09 device_type: 4 cec_version: 5 vendor_id: 1 display_name: PlayStation 5 power_status: 0 physical_address: 0x2000 port_id: -1"
+        assertEquals(null, InputSwitch.wakeReturn(dump(true, ps + tvCameOn), wokeByTv))
+    }
+
     @Test fun anUnreadableWakeTimeDoesNothing() = assertEquals(null, InputSwitch.wakeReturn(dump(true, xboxBoot), wokeAt = "soon"))
 
     // Real history: the box woke at 21:49:14 and was still relearning the devices when the button sent the switch at
