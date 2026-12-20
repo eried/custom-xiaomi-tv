@@ -245,7 +245,7 @@ class KeyRemapService : AccessibilityService() {
         InputPill.switching(this, name)
         val ok = no.ried.riedtv.data.hdmi.InputSwitch.switchAndConfirm(
             shell::run, command, now = { no.ried.riedtv.data.hdmi.InputSwitch.pressTime(System.currentTimeMillis()) },
-            wait = { kotlinx.coroutines.delay(1_500) }, onRetry = { InputPill.retrying(this) })
+            wait = { kotlinx.coroutines.delay(no.ried.riedtv.data.hdmi.InputSwitch.CHECK_MS) }, onRetry = { InputPill.retrying(this) })
         if (ok) InputPill.done() else InputPill.failed(this, name)
     }
 

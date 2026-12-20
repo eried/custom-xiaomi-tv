@@ -140,11 +140,22 @@ $extra
         val sent = mutableListOf<String>()
         var dumps = 0
         val run: suspend (String) -> String? = { cmd ->
-            if (cmd == InputSwitch.DUMP) { dumps++; dump(dumps < 3, if (dumps < 3) lost else lost + landedLine) } else { sent += cmd; "" }
+            if (cmd == InputSwitch.DUMP) { dumps++; dump(dumps < 9, if (dumps < 9) lost else lost + landedLine) } else { sent += cmd; "" }
         }
         val ok = InputSwitch.switchAndConfirm(run, "cmd hdmi_control deviceselect 8", now = { "2026-12-13 21:49:21" }, wait = {})
         assertEquals(true, ok)
         assertEquals(listOf("cmd hdmi_control deviceselect 8", "cmd hdmi_control deviceselect 8"), sent)
+    }
+
+    // Real: the TV took up to 5 s to change input; that is slow, not lost.
+    @Test fun aSlowTvGetsTimeBeforeTheSwitchIsSentAgain() = kotlinx.coroutines.runBlocking {
+        val sent = mutableListOf<String>()
+        var dumps = 0
+        val run: suspend (String) -> String? = { cmd ->
+            if (cmd == InputSwitch.DUMP) { dumps++; dump(dumps < 7, if (dumps < 7) lost else lost + landedLine) } else { sent += cmd; "" }
+        }
+        assertEquals(true, InputSwitch.switchAndConfirm(run, "cmd hdmi_control deviceselect 8", now = { "2026-12-13 21:49:21" }, wait = {}))
+        assertEquals(1, sent.size)
     }
 
     @Test fun itRetriesOnceThenGivesUp() = kotlinx.coroutines.runBlocking {

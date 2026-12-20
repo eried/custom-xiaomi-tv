@@ -117,7 +117,7 @@ object InputSwitch {
         repeat(TRIES) { attempt ->
             if (attempt > 0) onRetry()
             run(command)
-            repeat(2) {
+            repeat(CHECKS) {
                 wait()
                 val dump = run(DUMP) ?: return false
                 if (landed(dump, command, since)) return true
@@ -127,6 +127,9 @@ object InputSwitch {
     }
 
     const val TRIES = 2 // one retry
+    /** Looks per try, [CHECK_MS] apart: a TV can take 5 s to change input, so it gets about 8 s before the retry. */
+    const val CHECKS = 8
+    const val CHECK_MS = 1_000L
     private const val NO_PORT = 0xFFFF
     const val WAKE_BEFORE_S = 30L
     const val WAKE_AFTER_S = 15L

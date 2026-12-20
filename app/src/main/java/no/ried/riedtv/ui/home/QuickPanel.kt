@@ -63,6 +63,7 @@ import no.ried.riedtv.ui.theme.RiedFonts
 private data class Running(val app: AppEntry, val mb: Long)
 
 private const val GRAPH_POINTS = 60
+private const val INPUTS_MS = 2_000L
 
 /**
  * Left at the left edge of home, or Back held in any app: the settings pane's twin, sliding in from the left. TV inputs (every HDMI device that
@@ -78,6 +79,7 @@ fun QuickPanel(onClose: () -> Unit, onSwitched: () -> Unit = {}) {
     val system = remember { FocusRequester() }
     val reqs = remember { mutableMapOf<String, FocusRequester>() }
     var inputs by remember { mutableStateOf<List<InputChoice>?>(null) }
+    var inputFocus by remember { mutableStateOf(-1) } // which input has the focus, -1 = none
     var running by remember { mutableStateOf<List<Running>?>(null) }
     var note by remember { mutableStateOf<String?>(null) }
     var blocked by remember { mutableStateOf(false) }
@@ -99,6 +101,15 @@ fun QuickPanel(onClose: () -> Unit, onSwitched: () -> Unit = {}) {
         val s = InputSwitch.parse(dump)
         inputs = InputSwitch.inputs(s, InputSwitch.boxName(dump, s), InputSwitch.boxPort(dump, s))
         loadApps()
+        // Devices come and go (after a wake the box needs some seconds to find them again): look again while open.
+        while (true) {
+            delay(INPUTS_MS)
+            val d = app.shell.run(InputSwitch.DUMP) ?: continue
+            val st = InputSwitch.parse(d)
+            val fresh = InputSwitch.inputs(st, InputSwitch.boxName(d, st), InputSwitch.boxPort(d, st))
+            if (inputFocus >= fresh.size) runCatching { first.requestFocus() } // the focused one is leaving
+            inputs = fresh
+        }
     }
     // The graph: one reading a second while the panel is open (CPU through the shell, memory from Android).
     LaunchedEffect(Unit) {
@@ -139,11 +150,12 @@ fun QuickPanel(onClose: () -> Unit, onSwitched: () -> Unit = {}) {
                         val svc = no.ried.riedtv.service.KeyRemapService.instance
                         if (svc != null) svc.sendInput(input.name, input.command)
                         else InputSwitch.switchAndConfirm(app.shell::run, input.command,
-                            now = { InputSwitch.pressTime(System.currentTimeMillis()) }, wait = { delay(1_500) })
+                            now = { InputSwitch.pressTime(System.currentTimeMillis()) }, wait = { delay(InputSwitch.CHECK_MS) })
                         onSwitched()
                     }
                 },
-                    Modifier.fillMaxWidth().height(96.dp).then(if (i == 0) Modifier.focusRequester(first) else Modifier))
+                    Modifier.fillMaxWidth().height(96.dp).onFocusChanged { if (it.hasFocus) inputFocus = i else if (inputFocus == i) inputFocus = -1 }
+                        .then(if (i == 0) Modifier.focusRequester(first) else Modifier))
             }
         }
 

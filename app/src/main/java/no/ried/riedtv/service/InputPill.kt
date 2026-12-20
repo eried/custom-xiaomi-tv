@@ -34,8 +34,8 @@ object InputPill {
     private var label: TextView? = null
     private val main = Handler(Looper.getMainLooper())
 
-    fun switching(ctx: Context, name: String) = show(ctx, Icon.SPIN, TEAL, "Switching to $name", hideAfter = 10_000)
-    fun retrying(ctx: Context) = show(ctx, Icon.SPIN, AMBER, "No answer · retrying", hideAfter = 10_000)
+    fun switching(ctx: Context, name: String) = show(ctx, Icon.SPIN, TEAL, "Switching to $name", hideAfter = 30_000)
+    fun retrying(ctx: Context) = show(ctx, Icon.SPIN, AMBER, "No answer · retrying", hideAfter = 30_000)
     fun failed(ctx: Context, name: String) = show(ctx, Icon.WARN, AMBER, "Couldn't switch to $name", hideAfter = 3_000)
     /** Plain words, no icon (e.g. "Sleeping in 5 mins"); call again to change them. */
     fun note(ctx: Context, text: String) = show(ctx, Icon.NONE, TEAL, text, hideAfter = 60_000)
