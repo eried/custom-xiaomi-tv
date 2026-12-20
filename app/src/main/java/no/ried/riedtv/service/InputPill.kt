@@ -40,7 +40,7 @@ object InputPill {
     /** Plain words, no icon (e.g. "Sleeping in 5 mins"); call again to change them. */
     fun note(ctx: Context, text: String) = show(ctx, Icon.NONE, TEAL, text, hideAfter = 60_000)
 
-    /** The switch worked (or was called off): the window goes, and the system fades it out. */
+    /** The switch worked: the window goes, and the system fades it out. */
     fun done() = dismiss()
 
     fun dismiss() {
@@ -48,6 +48,21 @@ object InputPill {
         (icon as? Spinner)?.stop()
         root?.let { v -> runCatching { wm?.removeView(v) } }
         root = null; icon = null; label = null
+    }
+
+    /** Called off with a button press: gone on the next frame, no fade. */
+    fun vanish() {
+        val v = root ?: return
+        val w = wm
+        main.removeCallbacksAndMessages(null)
+        (icon as? Spinner)?.stop()
+        root = null; icon = null; label = null
+        // Hide the window first; removing it right away would still play the fade it was added with
+        val lp = v.layoutParams as WindowManager.LayoutParams
+        lp.alpha = 0f; lp.windowAnimations = 0
+        runCatching { w?.updateViewLayout(v, lp) }
+        // The view's own queue, not [main]: the next pill clears that one, and this window must still go
+        v.postDelayed({ runCatching { w?.removeView(v) } }, 100)
     }
 
     private enum class Icon { SPIN, WARN, NONE }

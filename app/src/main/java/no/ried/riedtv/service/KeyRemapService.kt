@@ -196,7 +196,7 @@ class KeyRemapService : AccessibilityService() {
         if (p != null && pickWait?.isActive == true) {
             pickWait?.cancel()
             val next = p.press()
-            if (next == null) { pick = null; InputPill.dismiss() } else choose(next)
+            if (next == null) { pick = null; InputPill.vanish() } else choose(next)
             return
         }
         switching?.cancel(); pick = null
@@ -209,7 +209,7 @@ class KeyRemapService : AccessibilityService() {
             val first = no.ried.riedtv.data.hdmi.InputPicker.first(state, inputs)
             when {
                 first == null -> InputToast.show(this@KeyRemapService, "No other HDMI device answers")
-                first.pick == first.current -> InputPill.done() // the press already came back
+                first.pick == first.current -> InputPill.vanish() // the press already came back
                 else -> choose(first)
             }
         }
